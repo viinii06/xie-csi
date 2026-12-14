@@ -1,22 +1,79 @@
 // Adds an invited member: creates their Supabase Auth account (if needed) and an active
 // row in public.members. The email is passed on the command line, never stored in code.
 //
-//   node --env-file=.env.local scripts/invite-member.mjs <email> [--role=member]
+//   node --env-file=.env.local scripts/invite-member.mjs <email> --title="Graphics Head" [--name="Omkar Mohite"]
+//
+// The title is the committee role as printed on the roster (src/content/team.ts); it
+// decides the member's team and access level (see supabase/migrations/0002_portal.sql).
+// Run it again with a new title to change someone's role.
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.
 // No email is sent here: the member signs in at /login, which emails them a code.
 
 import { createClient } from "@supabase/supabase-js";
 
+// title (lowercase) -> [team, access]
+const ROLES = {
+  // Admins: everything, and approve files.
+  president: ["core", "admin"],
+  "joint president": ["core", "admin"],
+  "vice president": ["core", "admin"],
+  convener: ["core", "admin"],
+  "co-ordinator": ["core", "admin"],
+  // Overseers: view everything.
+  secretary: ["core", "overseer"],
+  "joint secretary": ["core", "overseer"],
+  "general advisor": ["core", "overseer"],
+  "secretary advisor": ["core", "overseer"],
+  // Treasurers: view everything, the only ones who write finance.
+  treasurer: ["treasury", "treasurer"],
+  "student treasurer": ["treasury", "treasurer"],
+  "joint student treasurer": ["treasury", "treasurer"],
+  // Advisors: view their own team's work only.
+  "treasury advisor": ["treasury", "advisor"],
+  "technical advisor": ["technical", "advisor"],
+  "publicity advisor": ["publicity", "advisor"],
+  "event management advisor": ["event_management", "advisor"],
+  "documentation advisor": ["documentation", "advisor"],
+  "graphics advisor": ["graphics", "advisor"],
+  "member advisor": ["members", "advisor"],
+  // Teams.
+  "technical head": ["technical", "head"],
+  "asst. technical head": ["technical", "head"],
+  "technical member": ["technical", "member"],
+  "event manager": ["event_management", "head"],
+  "event manager member": ["event_management", "member"],
+  "documentation head": ["documentation", "head"],
+  "asst. documentation head": ["documentation", "head"],
+  "documentation member": ["documentation", "member"],
+  "publicity head": ["publicity", "head"],
+  "asst. publicity head": ["publicity", "head"],
+  "publicity member": ["publicity", "member"],
+  "graphics head": ["graphics", "head"],
+  "asst. graphics head": ["graphics", "head"],
+  "graphics member": ["graphics", "member"],
+  member: ["members", "member"],
+};
+
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3).trim();
+
 const email = process.argv[2]?.trim().toLowerCase();
-const role = process.argv.find((a) => a.startsWith("--role="))?.split("=")[1] ?? "member";
+const title = arg("title");
+const fullName = arg("name") || null;
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-  console.error("Usage: node --env-file=.env.local scripts/invite-member.mjs <email> [--role=member]");
+const usage = 'Usage: node --env-file=.env.local scripts/invite-member.mjs <email> --title="Graphics Head" [--name="Full Name"]';
+if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !title) {
+  console.error(usage);
   process.exit(1);
 }
+const role = ROLES[title.toLowerCase()];
+if (!role) {
+  console.error(`Unknown title "${title}". Known titles:\n  ${Object.keys(ROLES).join("\n  ")}`);
+  process.exit(1);
+}
+const [team, access] = role;
 if (!url || !serviceKey) {
   console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
   process.exit(1);
@@ -48,13 +105,14 @@ if (!userId) {
   console.log("Auth account already exists.");
 }
 
-const { error: memberError } = await admin
-  .from("members")
-  .upsert({ user_id: userId, email, role, status: "active" }, { onConflict: "user_id" });
+const row = { user_id: userId, email, title, team, access, status: "active" };
+if (fullName) row.full_name = fullName;
+
+const { error: memberError } = await admin.from("members").upsert(row, { onConflict: "user_id" });
 if (memberError) {
   console.error("Could not add the member row:", memberError.message);
-  console.error("Did you run supabase/migrations/0001_members.sql?");
+  console.error("Have the migrations in supabase/migrations been applied?");
   process.exit(1);
 }
 
-console.log(`Active member added (${role}). They can now sign in at /login.`);
+console.log(`Active member added: ${title} (team: ${team}, access: ${access}). They can now sign in at /login.`);

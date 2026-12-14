@@ -4,7 +4,26 @@ import { connection } from "next/server";
 import { isAuthConfigured } from "../supabase/config";
 import { createSupabaseServerClient } from "../supabase/server";
 
-export type Member = { id: string; email: string; role: string };
+// Mirrors the csi_team and csi_access enums in supabase/migrations/0002_portal.sql.
+export type Team =
+  | "core"
+  | "treasury"
+  | "technical"
+  | "event_management"
+  | "documentation"
+  | "publicity"
+  | "graphics"
+  | "members";
+export type Access = "admin" | "overseer" | "treasurer" | "head" | "member" | "advisor";
+
+export type Member = {
+  id: string;
+  email: string;
+  fullName: string | null;
+  title: string | null;
+  team: Team;
+  access: Access;
+};
 
 // Looks up the signed-in user and their membership row. The user is verified with
 // Supabase Auth (getUser), not read from the cookie alone, and the members table is
@@ -31,12 +50,19 @@ export async function findActiveMember(
 ): Promise<Member | null> {
   const { data: row } = await supabase
     .from("members")
-    .select("email, role, status")
+    .select("email, full_name, title, team, access, status")
     .eq("user_id", userId)
     .maybeSingle();
 
   if (!row || row.status !== "active") return null;
-  return { id: userId, email: row.email, role: row.role };
+  return {
+    id: userId,
+    email: row.email,
+    fullName: row.full_name,
+    title: row.title,
+    team: row.team,
+    access: row.access,
+  };
 }
 
 // Gate for member-only pages and actions. Signed-out visitors go to /login; a signed-in

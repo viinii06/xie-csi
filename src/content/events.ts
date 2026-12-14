@@ -1,5 +1,7 @@
 // Event details shown on the homepage. Edit these values; the layout reads them as-is.
-// Leave `registrationUrl` as null until a real registration link exists.
+// Leave `registrationUrl` as null until a real registration link exists. For on-site
+// registration with a confirmation email, add the event in Supabase (public.events,
+// status 'published', registration_open true) and set this to "/register/<slug>".
 // An event disappears from the page on its own once its last session ends
 // (from `calendar`), so add the next one here and nothing else needs changing.
 

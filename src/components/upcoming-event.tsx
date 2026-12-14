@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { contact } from "@/content/site";
 import { getScheduledEvents, type ScheduledEvent } from "@/lib/events";
-import { ArrowUpRight, CalendarIcon } from "./icons";
+import { ArrowRight, ArrowUpRight, CalendarIcon } from "./icons";
 
 export async function UpcomingEvents() {
   const events = await getScheduledEvents();
@@ -88,7 +89,22 @@ function EventRow({ event }: { event: ScheduledEvent }) {
         </dl>
 
         <div className="flex flex-col gap-3 md:pt-4">
-          {event.registrationUrl ? (
+          {event.registrationUrl?.startsWith("/") ? (
+            // On-site registration (/register/<slug>), with an emailed confirmation.
+            <>
+              <Link
+                href={event.registrationUrl}
+                className="btn-primary nudge inline-flex min-h-14 w-full items-center justify-between gap-3 bg-ink px-5 py-3 text-base font-semibold leading-tight text-paper"
+              >
+                Register for the workshop
+                <ArrowRight />
+              </Link>
+              <p className="text-[0.875rem] leading-snug text-ink-soft">
+                <span className="font-semibold text-accent">{event.startsLabel}.</span> {event.capacity} seats.
+                You’ll get a confirmation email.
+              </p>
+            </>
+          ) : event.registrationUrl ? (
             <>
               <a
                 href={event.registrationUrl}
