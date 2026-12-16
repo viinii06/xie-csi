@@ -48,7 +48,7 @@ accounts, and only people with an `active` row in `public.members` can open `/da
 1. Create a Supabase project. In **Project Settings → API**, copy the project URL, the
    publishable (anon) key and the secret (service_role) key into `.env.local`, using the
    names in [.env.example](.env.example).
-2. **SQL editor:** run [supabase/migrations/0001_members.sql](supabase/migrations/0001_members.sql).
+2. **SQL editor:** run [supabase/migrations/20261214080146_members.sql](supabase/migrations/20261214080146_members.sql).
 3. **Authentication → Sign In / Providers → Email:** keep Email enabled and turn **off**
    "Allow new users to sign up".
 4. **Authentication → URL Configuration:**
@@ -67,12 +67,38 @@ accounts, and only people with an `active` row in `public.members` can open `/da
    few emails an hour: set up **Authentication → Emails → SMTP Settings** for real use.
 6. Restart `npm run dev` so the new environment variables load.
 
+### Environments: dev and production databases
+
+There are two Supabase projects, with the same schema in each:
+
+| Project | Used by | Env file |
+| --- | --- | --- |
+| Production (`hafnazslfqcpukfxpbta`) | the live site, `npm run invite:prod` | `.env.production.local` locally; host env vars when deployed |
+| Development (free project) | `npm run dev`, `npm run invite:dev` | `.env.local` |
+
+Next.js reads `.env.production.local` for `next build`/`next start` and `.env.local` for
+`next dev` (see the env load order in Next's docs). Both files are gitignored.
+
+The schema lives only in `supabase/migrations/`, and filenames start with the version
+recorded in the database. Change the schema with a new migration, apply it to dev first,
+check the app, then apply the same file to production:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <dev-ref>              && npx supabase db push
+npx supabase link --project-ref hafnazslfqcpukfxpbta   && npx supabase db push
+```
+
+Never edit the schema directly in the production dashboard: the change would exist in
+production only, and dev would no longer match it.
+
 ### Inviting a member
 
 ```bash
-node --env-file=.env.local scripts/invite-member.mjs <college-email>
+npm run invite:dev  -- <email> --title="Graphics Head" [--name="Full Name"]   # dev database
+npm run invite:prod -- <email> --title="Graphics Head" [--name="Full Name"]   # production
 ```
 
-This creates the account and an active membership row. No email is sent; the member then
+The script prints which Supabase project it is writing to. This creates the account and an active membership row. No email is sent; the member then
 signs in at `/login` with an emailed code. To remove access, set their `status` to `inactive` in the
 `members` table (Table editor).

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { isAuthConfigured } from "../supabase/config";
 import { createSupabaseServerClient } from "../supabase/server";
 
-// Mirrors the csi_team and csi_access enums in supabase/migrations/0002_portal.sql.
+// Mirrors the csi_team and csi_access enums in supabase/migrations/20261214080327_portal.sql.
 export type Team =
   | "core"
   | "treasury"

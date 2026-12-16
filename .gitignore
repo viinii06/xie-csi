@@ -42,3 +42,13 @@ next-env.d.ts
 
 # Template for local env vars (no secrets)
 !.env.example
+
+# local tooling and editor/assistant config (not part of the site)
+/.claude/
+/.agents/
+/.impeccable/
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/PRODUCT.md
+/skills-lock.json

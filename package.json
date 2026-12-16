@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "invite:dev": "node --env-file=.env.local scripts/invite-member.mjs",
+    "invite:prod": "node --env-file=.env.production.local scripts/invite-member.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

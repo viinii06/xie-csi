@@ -4,7 +4,7 @@
 //   node --env-file=.env.local scripts/invite-member.mjs <email> --title="Graphics Head" [--name="Omkar Mohite"]
 //
 // The title is the committee role as printed on the roster (src/content/team.ts); it
-// decides the member's team and access level (see supabase/migrations/0002_portal.sql).
+// decides the member's team and access level (see supabase/migrations/20261214080327_portal.sql).
 // Run it again with a new title to change someone's role.
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.
@@ -78,6 +78,9 @@ if (!url || !serviceKey) {
   console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
   process.exit(1);
 }
+
+// Say which database this writes to, so a dev invite never lands in production unnoticed.
+console.log(`Supabase project: ${new URL(url).hostname.split(".")[0]}`);
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
