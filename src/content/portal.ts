@@ -17,7 +17,7 @@ export const loginNotices: Record<NoticeKey, { tone: "info" | "error"; text: str
 
 export const loginCopy = {
   notConfigured: "Member sign-in isn’t set up yet. Please check back soon.",
-  invalidEmail: "Enter your full college email address.",
+  invalidEmail: "Use your college email, ending in xavier.ac.in (for example name@student.xavier.ac.in).",
   sentBody: (email: string) => ({
     before: "If ",
     email,
@@ -37,12 +37,14 @@ export const codeCopy = {
     email,
     after: " is on the invite list, we’ve emailed it a sign-in code. It can take a minute to arrive.",
   }),
-  codeHint: "Check your inbox and spam folder. Each code works once.",
+  codeHint: "It’s from XIE-CSI and expires in 10 minutes. Check spam if it isn’t in your inbox.",
   resentHint: "We sent a new code. Use the most recent email.",
   invalidFormat: "Enter the full code from your email, numbers only.",
   wrongOrExpired: "That code is wrong or has expired. Check the latest email, or resend a new code.",
-  tooManyAttempts: "Too many attempts. Wait a few minutes, then try again.",
+  tooManyAttempts: "Too many wrong codes. Resend a new code to try again.",
   tooManyRequests: "Too many codes requested. Wait a minute before asking for another one.",
+  waitBeforeResend: (s: number) =>
+    s < 90 ? `A code was just sent. You can ask for another in ${s} seconds.` : `Too many codes requested. Try again in ${Math.ceil(s / 60)} minutes.`,
   sendFailed: "We couldn’t send a code right now. Try again in a minute.",
   verifyFailed: "We couldn’t check your code right now. Try again in a minute.",
 };

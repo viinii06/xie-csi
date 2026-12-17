@@ -98,6 +98,60 @@ export async function sendRegistrationEmail({ to, fullName, details, event }: Re
   });
 }
 
+/** How long a sign-in code works. Enforced by login_code_status() in the database. */
+export const LOGIN_CODE_MINUTES = 10;
+
+// Sends a member their sign-in code, like the codes Telegram or Swiggy email: the code
+// leads the subject so it shows in the notification, and the email has no link to click.
+export async function sendLoginCode({ to, code }: { to: string; code: string }) {
+  // "1234 5678" reads and copies more easily than "12345678"; works for any even length.
+  const spaced = code.length % 2 === 0 ? `${code.slice(0, code.length / 2)} ${code.slice(code.length / 2)}` : code;
+  const sentAt = new Date().toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  const text = [
+    `Your XIE-CSI sign-in code is ${code}`,
+    "",
+    `Enter it on the member login page. It expires in ${LOGIN_CODE_MINUTES} minutes and works once.`,
+    "",
+    "If you didn't try to sign in, ignore this email: nobody can sign in without the code.",
+    "Never share this code. The XIE-CSI committee will never ask you for it.",
+    "",
+    `Requested ${sentAt} IST`,
+    "XIE-CSI",
+  ].join("\n");
+
+  const html = `<!DOCTYPE html>
+<html><body style="margin:0;padding:24px;background:#f4f1ea;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#141311">
+  <div style="display:none;max-height:0;overflow:hidden">Your sign-in code is ${esc(code)}. It expires in ${LOGIN_CODE_MINUTES} minutes.</div>
+  <div style="max-width:480px;margin:0 auto;background:#fffdf8;border:1px solid #141311;padding:28px">
+    <p style="margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#5c5850">XIE-CSI · Member login</p>
+    <h1 style="margin:0 0 20px;font-size:24px;line-height:1.2">Your sign-in code</h1>
+    <p style="margin:0 0 20px;font-size:40px;line-height:1;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${esc(spaced)}</p>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.5">Enter it on the member login page. It expires in ${LOGIN_CODE_MINUTES} minutes and works once.</p>
+    <p style="margin:0;padding-top:16px;border-top:1px solid #d9d4c8;font-size:13px;line-height:1.5;color:#5c5850">If you didn’t try to sign in, ignore this email: nobody can sign in without the code. Never share it. The committee will never ask you for it.<br>Requested ${esc(sentAt)} IST.</p>
+  </div>
+</body></html>`;
+
+  await getTransporter().sendMail({
+    from: { name: fromName, address: gmailUser },
+    to,
+    subject: `${code} is your XIE-CSI sign-in code`,
+    text,
+    html,
+    headers: {
+      // A fresh id per email stops Gmail from threading codes, so the newest is on top.
+      "X-Entity-Ref-ID": crypto.randomUUID(),
+      "Auto-Submitted": "auto-generated",
+    },
+  });
+}
+
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 

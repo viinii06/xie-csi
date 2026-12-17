@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { codeCopy } from "@/content/portal";
 import { ArrowRight } from "../icons";
 
-/** Supabase lets each address request a new email about once a minute. */
+/** Matches login_code_requested(): one new code a minute per address. */
 const RESEND_SECONDS = 60;
 const MAX_CODE_LENGTH = 10;
 

@@ -64,8 +64,13 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const usage = 'Usage: node --env-file=.env.local scripts/invite-member.mjs <email> --title="Graphics Head" [--name="Full Name"]';
-if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !title) {
+if (!email || !title) {
   console.error(usage);
+  process.exit(1);
+}
+// Same rule as src/lib/auth/college-email.ts and the members_college_email constraint.
+if (!/^[a-z0-9._%+-]+@([a-z0-9-]+\.)*xavier\.ac\.in$/.test(email)) {
+  console.error(`Members sign in with a college address ending in xavier.ac.in (e.g. name@student.xavier.ac.in). Got: ${email}`);
   process.exit(1);
 }
 const role = ROLES[title.toLowerCase()];

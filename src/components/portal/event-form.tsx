@@ -173,7 +173,7 @@ export function EventForm({
           </label>
           <select id="status" name="status" defaultValue={v("status")} className="field-box mt-2 block h-12 w-full border bg-paper px-4 sm:w-64">
             <option value="draft">Draft: only the committee sees it</option>
-            <option value="published">Published: public registration page</option>
+            <option value="published">Published: on the homepage until it ends</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
           </select>

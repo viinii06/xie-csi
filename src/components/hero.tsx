@@ -69,8 +69,17 @@ export async function Hero() {
               <span className="font-semibold">{next.title}</span>
               {/* Separators trail the item before them, so a wrapped line never starts with "·". */}
               <span className="text-ink-soft">
-                <span className="whitespace-nowrap"> · {next.shortDateLabel} ·</span>{" "}
-                <span className="whitespace-nowrap">{next.venue}</span>
+                <span className="whitespace-nowrap">
+                  {" "}
+                  · {next.shortDateLabel}
+                  {next.venue && " ·"}
+                </span>
+                {next.venue && (
+                  <>
+                    {" "}
+                    <span className="whitespace-nowrap">{next.venue}</span>
+                  </>
+                )}
               </span>
             </span>
             <ArrowRight className="arrow inline-block size-4 transition-transform duration-300 group-hover:translate-x-1" />

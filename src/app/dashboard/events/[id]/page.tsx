@@ -118,8 +118,17 @@ async function EventDetail({
           {formatEventDates(event)}
           {event.venue ? ` · ${event.venue}` : ""}
         </p>
-        {event.status !== "draft" && (
+        {event.status === "published" && (
           <p className="mt-3 text-[0.9375rem]">
+            Listed on the{" "}
+            <a href="/#events" className="link font-medium" target="_blank" rel="noreferrer">
+              homepage
+            </a>{" "}
+            until its last session ends.
+          </p>
+        )}
+        {event.status !== "draft" && (
+          <p className="mt-1 text-[0.9375rem]">
             Registration page:{" "}
             <a href={`/register/${event.slug}`} className="link break-all font-medium" target="_blank" rel="noreferrer">
               {publicLink}

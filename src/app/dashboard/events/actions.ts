@@ -1,6 +1,7 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { EVENTS_TAG } from "@/lib/events";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth/member";
 import {
@@ -116,6 +117,9 @@ export async function saveEvent(eventId: string | null, _prev: EventFormState, f
   }
   if (!result.data) return fail("You don't have permission to change this event.");
 
+  // The homepage and calendar files cache public event data: show this change now.
+  updateTag(EVENTS_TAG);
+
   if (!eventId) redirect(`/dashboard/events/${result.data.id}?created=1`);
   refresh();
   return { status: "saved", at: Date.now() };
@@ -139,6 +143,7 @@ export async function quickUpdate(eventId: string, formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("events").update(patch).eq("id", eventId);
   if (error) console.error("quickUpdate failed", error);
+  else updateTag(EVENTS_TAG);
   refresh();
 }
 

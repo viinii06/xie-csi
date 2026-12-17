@@ -28,7 +28,7 @@ export async function UpcomingEvents() {
   );
 }
 
-// Shown automatically once every listed event has ended.
+// Shown when no published event is still to come (or the database is unreachable).
 function NoEvents() {
   return (
     <div>
@@ -53,11 +53,14 @@ function NoEvents() {
 function EventRow({ event }: { event: ScheduledEvent }) {
   const details = [
     { label: "Dates", value: event.dateLabel, note: event.dayLabel },
-    { label: "Time", value: event.timeLabel, note: "Daily" },
-    { label: "Venue", value: event.venue, note: "XIE campus" },
-    { label: "Instructor", value: event.ledBy },
-    { label: "Capacity", value: `${event.capacity} seats` },
-  ];
+    event.timeLabel && { label: "Time", value: event.timeLabel, note: event.multiDay ? "Daily" : undefined },
+    event.venue && { label: "Venue", value: event.venue, note: "XIE campus" },
+    event.ledBy && { label: "Led by", value: event.ledBy },
+    event.capacity && { label: "Capacity", value: `${event.capacity} seats` },
+  ].filter((d): d is { label: string; value: string; note?: string } => Boolean(d));
+
+  // A lone item in the last row of the 3-column grid stretches across the gap.
+  const lastSpans = details.length % 3 === 2;
 
   return (
     <article aria-labelledby={`${event.slug}-title`}>
@@ -67,7 +70,7 @@ function EventRow({ event }: { event: ScheduledEvent }) {
       >
         {event.title}
       </h3>
-      <p className="mt-3 max-w-[48ch] text-lg text-ink-soft">{event.summary}</p>
+      {event.summary && <p className="mt-3 max-w-[48ch] text-lg text-ink-soft">{event.summary}</p>}
 
       {/* Desktop: details on the left, registration beside them. Mobile: details, then a full-width button. */}
       <div className="mt-8 grid grid-cols-1 gap-y-6 border-t border-rule md:grid-cols-[minmax(0,1fr)_17rem] md:gap-x-6">
@@ -76,7 +79,7 @@ function EventRow({ event }: { event: ScheduledEvent }) {
             <div
               key={d.label}
               className={`border-b border-rule py-4 pr-4 ${i === 0 ? "col-span-2 sm:col-span-1" : ""} ${
-                i === details.length - 1 ? "sm:col-span-2" : ""
+                lastSpans && i === details.length - 1 ? "sm:col-span-2" : ""
               }`}
             >
               <dt className="text-[0.8125rem] font-medium text-ink-soft">{d.label}</dt>
@@ -89,41 +92,7 @@ function EventRow({ event }: { event: ScheduledEvent }) {
         </dl>
 
         <div className="flex flex-col gap-3 md:pt-4">
-          {event.registrationUrl?.startsWith("/") ? (
-            // On-site registration (/register/<slug>), with an emailed confirmation.
-            <>
-              <Link
-                href={event.registrationUrl}
-                className="btn-primary nudge inline-flex min-h-14 w-full items-center justify-between gap-3 bg-ink px-5 py-3 text-base font-semibold leading-tight text-paper"
-              >
-                Register for the workshop
-                <ArrowRight />
-              </Link>
-              <p className="text-[0.875rem] leading-snug text-ink-soft">
-                <span className="font-semibold text-accent">{event.startsLabel}.</span> {event.capacity} seats.
-                You’ll get a confirmation email.
-              </p>
-            </>
-          ) : event.registrationUrl ? (
-            <>
-              <a
-                href={event.registrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary nudge inline-flex min-h-14 w-full items-center justify-between gap-3 bg-ink px-5 py-3 text-base font-semibold leading-tight text-paper"
-              >
-                Register for the workshop
-                <ArrowUpRight />
-                <span className="sr-only">(opens a Google Form in a new tab)</span>
-              </a>
-              <p className="text-[0.875rem] leading-snug text-ink-soft">
-                <span className="font-semibold text-accent">{event.startsLabel}.</span> Registration opens a
-                Google Form. {event.capacity} seats.
-              </p>
-            </>
-          ) : (
-            <p className="text-[0.9375rem] text-ink-soft">Registration link coming soon.</p>
-          )}
+          <RegistrationCta event={event} />
           <a
             href={`/events/${event.slug}.ics`}
             download
@@ -136,5 +105,37 @@ function EventRow({ event }: { event: ScheduledEvent }) {
         </div>
       </div>
     </article>
+  );
+}
+
+function RegistrationCta({ event }: { event: ScheduledEvent }) {
+  const when = <span className="font-semibold text-accent">{event.startsLabel}.</span>;
+
+  if (event.registration === "open") {
+    return (
+      <>
+        <Link
+          href={`/register/${event.slug}`}
+          className="btn-primary nudge inline-flex min-h-14 w-full items-center justify-between gap-3 bg-ink px-5 py-3 text-base font-semibold leading-tight text-paper"
+        >
+          <span>
+            Register now<span className="sr-only"> for {event.title}</span>
+          </span>
+          <ArrowRight />
+        </Link>
+        <p className="text-[0.875rem] leading-snug text-ink-soft">
+          {when} {event.capacity ? `${event.capacity} seats. ` : ""}You’ll get a confirmation email.
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <p className="text-[0.9375rem] leading-snug text-ink-soft">
+      {when}{" "}
+      {event.registration === "closed"
+        ? "Registration has closed."
+        : "Registration opens soon."}
+    </p>
   );
 }
